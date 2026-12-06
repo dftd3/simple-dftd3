@@ -42,7 +42,7 @@ module dftd3_reference
       &        2, 3, 3, 3, 3, 3, 3, 3, 2, 2, & ! Lu-Hg
       &        4, 5, 4, 3, 2, 1, & ! Tl-Rn
       &  2, 3, & ! Fr,Ra
-      &     7, 5, 7, 6, 7, 7, 6, 6, 5, 6, 7, 7, 6, 7, 7] ! Ac-Lr
+      &     7, 5, 7, 6, 7, 7, 6, 7, 5, 6, 7, 7, 5, 7, 7] ! Ac-Lr
 
    real(wp), parameter :: reference_cn(max_ref, max_elem) = reshape([ &
          & +0.9118_wp, +0.0000_wp, -1.0000_wp, -1.0000_wp, -1.0000_wp, -1.0000_wp, -1.0000_wp, &   ! H

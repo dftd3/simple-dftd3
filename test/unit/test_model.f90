@@ -19,6 +19,8 @@ module test_model
    use dftd3_cutoff, only : get_lattice_points
    use dftd3_data, only : get_vdw_rad, get_r4r2_val
    use dftd3_model, only : d3_model, new_d3_model
+   use dftd3_reference, only : number_of_references, reference_cn, get_c6, &
+      & init_reference_c6
    use mctc_data, only : get_covalent_rad
    use mctc_env, only : wp
    use mctc_env_testing, only : new_unittest, unittest_type, error_type, check, &
@@ -47,6 +49,7 @@ subroutine collect_model(testsuite)
    testsuite = [ &
       & new_unittest("r4r2-val", test_r4r2_val), &
       & new_unittest("vdw-rad", test_vdw_rad), &
+      & new_unittest("reference-count", test_reference_count), &
       & new_unittest("gw-mb01", test_gw_mb01), &
       & new_unittest("gw-mb02", test_gw_mb02), &
       & new_unittest("gw-mb03", test_gw_mb03), &
@@ -447,6 +450,35 @@ subroutine test_vdw_rad(error)
    call check(error, get_vdw_rad("X", "X"), get_vdw_rad(-1, -1))
 
 end subroutine test_vdw_rad
+
+
+subroutine test_reference_count(error)
+
+   !> Error handling
+   type(error_type), allocatable, intent(out) :: error
+
+   integer :: izp, iref, nref
+
+   call init_reference_c6
+
+   do izp = 1, size(number_of_references)
+      nref = number_of_references(izp)
+      if (any(reference_cn(:nref, izp) < 0.0_wp) &
+         & .or. any(reference_cn(nref+1:, izp) >= 0.0_wp)) then
+         call test_failed(error, "Number of references does not match reference CNs")
+         print "(a, i0)", "Element: ", izp
+         return
+      end if
+      do iref = 1, nref
+         if (.not.get_c6(iref, iref, izp, izp) > 0.0_wp) then
+            call test_failed(error, "Missing C6 coefficient for reference")
+            print "(a, i0, a, i0)", "Element: ", izp, ", reference: ", iref
+            return
+         end if
+      end do
+   end do
+
+end subroutine test_reference_count
 
 
 end module test_model
