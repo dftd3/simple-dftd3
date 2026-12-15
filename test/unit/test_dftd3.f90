@@ -23,7 +23,7 @@ module test_dftd3
    use mctc_env, only : wp
    use mctc_env_testing, only : new_unittest, unittest_type, error_type, check, &
       & test_failed
-   use mctc_io, only : structure_type
+   use mctc_io, only : structure_type, new
    use mstore, only : get_structure
    implicit none
    private
@@ -87,6 +87,7 @@ subroutine collect_dftd3(testsuite)
       & new_unittest("PBE-D3(Z) sensitive gradient", test_pbed3z_sensitive_grad), &
       & new_unittest("PBE-D3(CSO)-ATM", test_pbed3cso_mb02), &
       & new_unittest("PBE-D3(BJ) Actinides", test_pbed3bj_actinides), &
+      & new_unittest("PBE-D3(BJ) CmF6 and Md", test_pbed3bj_cmf6_md), &
       & new_unittest("PBE-D3(BJ)-ATM smooth cutoff gradient", test_pbed3bjatm_smooth_cutoff_grad) &
       & ]
 
@@ -1046,5 +1047,36 @@ subroutine test_pbed3bj_actinides(error)
    call test_dftd3_gen(error, mol, param, -1.4131143363689097E-001_wp)
 
 end subroutine test_pbed3bj_actinides
+
+
+subroutine test_pbed3bj_cmf6_md(error)
+
+   !> Error handling
+   type(error_type), allocatable, intent(out) :: error
+
+   ! Octahedral CmF6, with a CN of about 6 for Cm, and an almost free Md atom
+   integer, parameter :: nat = 8
+   integer, parameter :: num(nat) = [96, 9, 9, 9, 9, 9, 9, 101]
+   real(wp), parameter :: xyz(3, nat) = reshape([ &
+      & 0.00000000000000_wp, 0.00000000000000_wp, 0.00000000000000_wp, &
+      & 4.20000000000000_wp, 0.00000000000000_wp, 0.00000000000000_wp, &
+      &-4.20000000000000_wp, 0.00000000000000_wp, 0.00000000000000_wp, &
+      & 0.00000000000000_wp, 4.20000000000000_wp, 0.00000000000000_wp, &
+      & 0.00000000000000_wp,-4.20000000000000_wp, 0.00000000000000_wp, &
+      & 0.00000000000000_wp, 0.00000000000000_wp, 4.20000000000000_wp, &
+      & 0.00000000000000_wp, 0.00000000000000_wp,-4.20000000000000_wp, &
+      & 5.77350269189626_wp, 5.77350269189626_wp, 5.77350269189626_wp],&
+      & shape(xyz))
+   type(structure_type) :: mol
+   type(rational_damping_param) :: param
+   type(d3_param), parameter :: inp = d3_param(&
+      & s6 = 1.0_wp, s9 = 0.0_wp, alp = 14.0_wp, &
+      & a1 = 0.4289_wp, s8 = 0.7875_wp, a2 = 4.4407_wp)
+
+   call new(mol, num, xyz)
+   call new_rational_damping(param, inp)
+   call test_dftd3_gen(error, mol, param, -7.5387945155355653E-003_wp)
+
+end subroutine test_pbed3bj_cmf6_md
 
 end module test_dftd3
