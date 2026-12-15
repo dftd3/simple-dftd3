@@ -23,7 +23,7 @@ module test_dftd3
    use mctc_env, only : wp
    use mctc_env_testing, only : new_unittest, unittest_type, error_type, check, &
       & test_failed
-   use mctc_io, only : structure_type
+   use mctc_io, only : structure_type, new
    use mstore, only : get_structure
    implicit none
    private
@@ -1054,18 +1054,10 @@ subroutine test_pbed3bj_cmf6_md(error)
    !> Error handling
    type(error_type), allocatable, intent(out) :: error
 
-   type(structure_type) :: mol
-   type(rational_damping_param) :: param
-   type(d3_param), parameter :: inp = d3_param(&
-      & s6 = 1.0_wp, s9 = 0.0_wp, alp = 14.0_wp, &
-      & a1 = 0.4289_wp, s8 = 0.7875_wp, a2 = 4.4407_wp)
-
    ! Octahedral CmF6, with a CN of about 6 for Cm, and an almost free Md atom
-   mol%nat = 8
-   mol%nid = 3
-   mol%id = [1, 2, 2, 2, 2, 2, 2, 3]
-   mol%num = [96, 9, 101]
-   mol%xyz = reshape([ &
+   integer, parameter :: nat = 8
+   integer, parameter :: num(nat) = [96, 9, 9, 9, 9, 9, 9, 101]
+   real(wp), parameter :: xyz(3, nat) = reshape([ &
       & 0.00000000000000_wp, 0.00000000000000_wp, 0.00000000000000_wp, &
       & 4.20000000000000_wp, 0.00000000000000_wp, 0.00000000000000_wp, &
       &-4.20000000000000_wp, 0.00000000000000_wp, 0.00000000000000_wp, &
@@ -1074,10 +1066,14 @@ subroutine test_pbed3bj_cmf6_md(error)
       & 0.00000000000000_wp, 0.00000000000000_wp, 4.20000000000000_wp, &
       & 0.00000000000000_wp, 0.00000000000000_wp,-4.20000000000000_wp, &
       & 5.77350269189626_wp, 5.77350269189626_wp, 5.77350269189626_wp],&
-      & [3, 8])
-   mol%periodic = [.false.]
-   allocate(mol%lattice(0, 0))
+      & shape(xyz))
+   type(structure_type) :: mol
+   type(rational_damping_param) :: param
+   type(d3_param), parameter :: inp = d3_param(&
+      & s6 = 1.0_wp, s9 = 0.0_wp, alp = 14.0_wp, &
+      & a1 = 0.4289_wp, s8 = 0.7875_wp, a2 = 4.4407_wp)
 
+   call new(mol, num, xyz)
    call new_rational_damping(param, inp)
    call test_dftd3_gen(error, mol, param, -7.5387945155355653E-003_wp)
 
