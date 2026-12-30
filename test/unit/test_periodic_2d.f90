@@ -46,7 +46,8 @@ subroutine collect_periodic_2d(testsuite)
 
    testsuite = [ &
       & new_unittest("BP86-D3(0)", test_bp86d3zero_2d), &
-      & new_unittest("gh185", test_gh185) &
+      & new_unittest("gh185", test_gh185), &
+      & new_unittest("orientation", test_orientation) &
       & ]
 
 end subroutine collect_periodic_2d
@@ -209,6 +210,54 @@ subroutine test_gh185(error)
    call test_dftd3_gen(error, mol, param, -0.34811410398591064_wp)
    if (allocated(error)) return
 end subroutine test_gh185
+
+
+!> Energy should not depend on the orientation of the plane or on the vector
+!> of the non-periodic direction
+subroutine test_orientation(error)
+   !> Error handling
+   type(error_type), allocatable, intent(out) :: error
+
+   integer, parameter :: nat = 2
+   integer, parameter :: num(nat) = 6
+   real(wp), parameter :: xyz(3, nat) = reshape([&
+      &  0.00000000000000_wp, 0.00000000000000_wp, 1.00000000000000_wp, &
+      &  0.00000000000000_wp, 2.68394942000000_wp, 1.00000000000000_wp],&
+      & shape(xyz))
+   logical, parameter :: periodic(3) = [.true., .true., .false.]
+   real(wp), parameter :: lattice(3, 3) = reshape([&
+      &  4.64873676000000_wp, 0.00000000000000_wp, 0.00000000000000_wp, &
+      & -2.32436838000000_wp, 4.02592413000000_wp, 0.00000000000000_wp, &
+      &  0.00000000000000_wp, 0.00000000000000_wp, 20.0000000000000_wp],&
+      & shape(lattice))
+   !> Rotation by 90 degrees around the y axis
+   real(wp), parameter :: rot(3, 3) = reshape([&
+      &  0.0_wp, 0.0_wp, -1.0_wp, &
+      &  0.0_wp, 1.0_wp,  0.0_wp, &
+      &  1.0_wp, 0.0_wp,  0.0_wp],&
+      & shape(rot))
+   type(structure_type) :: mol
+   type(d3_model) :: d3
+   type(rational_damping_param) :: param
+   type(d3_param), parameter :: inp = d3_param(&
+      & s6 = 1.0_wp, s8 = 0.7875_wp, a1 = 0.4289_wp, a2 = 4.4407_wp, s9 = 0.0_wp)
+   real(wp) :: ref, tilted(3, 3)
+
+   call new_rational_damping(param, inp)
+
+   call new(mol, num, xyz, periodic=periodic, lattice=lattice)
+   call new_d3_model(d3, mol)
+   call get_dispersion(mol, d3, param, cutoff, ref)
+
+   call new(mol, num, matmul(rot, xyz), periodic=periodic, lattice=matmul(rot, lattice))
+   call test_dftd3_gen(error, mol, param, ref)
+   if (allocated(error)) return
+
+   tilted(:, :) = lattice
+   tilted(:, 3) = [10.0_wp, 0.0_wp, 20.0_wp]
+   call new(mol, num, xyz, periodic=periodic, lattice=tilted)
+   call test_dftd3_gen(error, mol, param, ref)
+end subroutine test_orientation
 
 
 end module test_periodic_2d
