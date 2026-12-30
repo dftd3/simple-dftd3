@@ -163,7 +163,7 @@ subroutine get_lattice_points(periodic, lat, rthr, trans)
       end where
    else if (count(periodic) == 2) then
       call get_normals(lat, norms)
-      where(spread(periodic, 2, 3))
+      where(spread(periodic, 1, 3))
          norms = lat
       end where
       call get_translations(norms, rthr, rep)

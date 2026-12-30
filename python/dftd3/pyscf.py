@@ -214,7 +214,7 @@ class DFTD3Dispersion(lib.StreamObject):
         periodic = None
         if hasattr(mol, "lattice_vectors"):
             lattice = mol.lattice_vectors()
-            periodic = np.array([True, True, True], dtype=bool)
+            periodic = np.arange(3) < mol.dimension
 
         disp = DispersionModel(
             np.array([gto.charge(mol.atom_symbol(ia)) for ia in range(mol.natm)]),
@@ -224,9 +224,10 @@ class DFTD3Dispersion(lib.StreamObject):
         )
 
         if self.ewald is not None:
-            # a finite system would silently fall back to real space, while
-            # still using the approximated C6 coefficients
-            if lattice is None:
+            # a system that is not periodic in all three directions would silently
+            # fall back to real space, while still using the approximated C6
+            # coefficients
+            if periodic is None or not periodic.all():
                 raise ValueError(
                     "Ewald summation requires three-dimensional periodic "
                     "boundary conditions"
@@ -680,7 +681,7 @@ class GeometricCounterpoiseCorrection(lib.StreamObject):
         periodic = None
         if hasattr(mol, "lattice_vectors"):
             lattice = mol.lattice_vectors()
-            periodic = np.array([True, True, True], dtype=bool)
+            periodic = np.arange(3) < mol.dimension
 
         gcp = GeometricCounterpoise(
             np.array([gto.charge(mol.atom_symbol(ia)) for ia in range(mol.natm)]),
@@ -727,7 +728,7 @@ class GeometricCounterpoiseCorrection(lib.StreamObject):
         periodic = None
         if hasattr(mol, "lattice_vectors"):
             lattice = mol.lattice_vectors()
-            periodic = np.array([True, True, True], dtype=bool)
+            periodic = np.arange(3) < mol.dimension
 
         gcp = GeometricCounterpoise(
             np.array([gto.charge(mol.atom_symbol(ia)) for ia in range(mol.natm)]),

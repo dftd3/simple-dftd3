@@ -38,7 +38,7 @@ subroutine wrap_to_central_cell(xyz, lattice, periodic)
    invlat = matinv_3x3(lattice)
    do iat = 1, size(xyz, 2)
       vec(:) = matmul(invlat, xyz(:, iat))
-      vec(:) = shift_back_abc(vec)
+      where (periodic) vec(:) = shift_back_abc(vec)
       xyz(:, iat) = matmul(lattice, vec)
    end do
 

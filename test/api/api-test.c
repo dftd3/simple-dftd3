@@ -768,6 +768,66 @@ test_ewald (void)
 }
 
 int
+test_partially_periodic (void)
+{
+   printf("Start test: translation along non-periodic direction\n");
+   int const attyp[2] = {6,6};
+   double const crossing[6] = {0.0, 0.0, -2.5, 0.0, 0.0,  2.5};
+   double const centered[6] = {0.0, 0.0, 17.5, 0.0, 0.0, 22.5};
+   double const lattice[9] = {8.0, 0.0, 0.0, 0.0, 8.0, 0.0, 0.0, 0.0, 40.0};
+   bool const periodic[3] = {true, true, false};
+   double energy[3];
+
+   dftd3_error error = NULL;
+   dftd3_structure mol = NULL;
+   dftd3_model disp = NULL;
+   dftd3_param param = NULL;
+
+   error = dftd3_new_error();
+   param = dftd3_load_rational_damping(error, "pbe", false);
+   if (dftd3_check_error(error)) return 1;
+
+   /* reference, atoms are inside of the cell */
+   mol = dftd3_new_structure(error, 2, attyp, centered, lattice, periodic);
+   if (dftd3_check_error(error)) return 1;
+   disp = dftd3_new_d3_model(error, mol);
+   if (dftd3_check_error(error)) return 1;
+   dftd3_get_dispersion(error, mol, disp, param, &energy[0], NULL, NULL);
+   if (dftd3_check_error(error)) return 1;
+
+   /* update of the structure */
+   dftd3_update_structure(error, mol, crossing, lattice);
+   if (dftd3_check_error(error)) return 1;
+   dftd3_get_dispersion(error, mol, disp, param, &energy[1], NULL, NULL);
+   if (dftd3_check_error(error)) return 1;
+   dftd3_delete(disp);
+   dftd3_delete(mol);
+
+   /* new structure */
+   mol = dftd3_new_structure(error, 2, attyp, crossing, lattice, periodic);
+   if (dftd3_check_error(error)) return 1;
+   disp = dftd3_new_d3_model(error, mol);
+   if (dftd3_check_error(error)) return 1;
+   dftd3_get_dispersion(error, mol, disp, param, &energy[2], NULL, NULL);
+   if (dftd3_check_error(error)) return 1;
+
+   printf("[Info] centered %.12f  updated %.12f  new %.12f\n",
+          energy[0], energy[1], energy[2]);
+
+   if (fabs(energy[1] - energy[0]) > 1.0e-10
+      || fabs(energy[2] - energy[0]) > 1.0e-10) {
+      printf("[Fatal] Energy changes with translation\n");
+      return 1;
+   }
+
+   dftd3_delete(param);
+   dftd3_delete(disp);
+   dftd3_delete(mol);
+   dftd3_delete(error);
+   return 0;
+}
+
+int
 test_ewald_unsupported (void)
 {
    printf("Start test: Ewald summation with unsupported damping\n");
@@ -1071,6 +1131,7 @@ main (void)
    stat += test_gcp();
    stat += test_gcp_hessian();
    stat += test_ewald();
+   stat += test_partially_periodic();
    stat += test_ewald_unsupported();
    stat += test_ewald_realspace_only();
    stat += test_work_partition();

@@ -327,6 +327,17 @@ def test_energy_ewald_molecular() -> None:
 
 
 @pytest.mark.skipif(pyscf is None, reason="requires pyscf")
+@pytest.mark.parametrize("dimension", [0, 1, 2])
+def test_energy_ewald_low_dimensional(dimension: int) -> None:
+    """The reciprocal space summation needs periodicity in all directions."""
+
+    cell = low_dimensional_cell(dimension, 20.0)
+
+    with raises(ValueError, match="Ewald summation"):
+        disp.DFTD3Dispersion(cell, xc="PBE", ewald={}).kernel()
+
+
+@pytest.mark.skipif(pyscf is None, reason="requires pyscf")
 @pytest.mark.parametrize("atm", [True, False])
 def test_energy_bp_d3zero(atm: bool) -> None:
     thr = 1e-9
@@ -553,3 +564,52 @@ def test_pbc_interface() -> None:
         atol=1e-6,
     )
     assert np.allclose(stress.T, stress, atol=1e-6)
+
+
+def low_dimensional_cell(dimension: int, length: float) -> "pbc.gto.Cell":
+    """H2 along z, `length` is the lattice vector of the non-periodic directions"""
+
+    return pbc.gto.M(
+        atom="H 0 0 -0.9; H 0 0 0.9",
+        basis="sto-3g",
+        a=np.diag([4.0 if i < dimension else length for i in range(3)]),
+        unit="B",
+        dimension=dimension,
+        low_dim_ft_type="inf_vacuum" if dimension < 2 else None,
+        verbose=0,
+    )
+
+
+@pytest.mark.skipif(pyscf is None, reason="requires pyscf")
+@pytest.mark.parametrize("dimension", [0, 1, 2])
+def test_low_dimensional_energy(dimension: int) -> None:
+    """Lattice vectors of the non-periodic directions do not change the energy"""
+
+    # shorter than the molecule, as in the low-dimensional examples of PySCF
+    short = low_dimensional_cell(dimension, 1.0)
+    # images are outside of the realspace cutoff, even if treated as periodic
+    long = low_dimensional_cell(dimension, 200.0)
+
+    energy, grad = disp.DFTD3Dispersion(short, xc="PBE").kernel()[:2]
+    ref, ref_grad = disp.DFTD3Dispersion(long, xc="PBE").kernel()[:2]
+
+    assert energy == approx(ref, abs=1.0e-10)
+    assert grad == approx(ref_grad, abs=1.0e-10)
+
+    if dimension == 0:
+        mol = disp.DFTD3Dispersion(short.to_mol(), xc="PBE").kernel()[0]
+        assert energy == approx(mol, abs=1.0e-10)
+
+
+@pytest.mark.skipif(pyscf is None, reason="requires pyscf")
+@pytest.mark.parametrize("dimension", [0, 1, 2])
+def test_low_dimensional_gcp(dimension: int) -> None:
+    """Lattice vectors of the non-periodic directions do not change the energy"""
+
+    short = low_dimensional_cell(dimension, 1.0)
+    long = low_dimensional_cell(dimension, 200.0)
+
+    energy = disp.GeometricCounterpoiseCorrection(short, "hf3c", "minix").kernel()[0]
+    ref = disp.GeometricCounterpoiseCorrection(long, "hf3c", "minix").kernel()[0]
+
+    assert energy == approx(ref, abs=1.0e-10)
